@@ -40,16 +40,14 @@ def _solve_sparse(h, w, cells, s, e):
     er, ec = divmod(e, w)
     start = (sr + 2) * pw + sc + 2
     target = (er + 2) * pw + ec + 2
-    vf = bytearray(len(board))
-    vb = bytearray(len(board))
-    vf[start] = 1
-    vb[target] = 1
+    board[start] = 1
+    board[target] = 2
     ff = [start]
     fb = [target]
     df = 0
     db = 0
     offs = (pw + 2, pw - 2, 2 * pw + 1, 2 * pw - 1,
-            -pw + 2, -pw - 2, -2 * pw + 1, -2 * pw - 1)
+            -pw - 2, -pw + 2, -2 * pw - 1, -2 * pw + 1)
 
     while ff and fb:
         if len(ff) <= len(fb):
@@ -59,11 +57,12 @@ def _solve_sparse(h, w, cells, s, e):
             for p in ff:
                 for o in offs:
                     q = p + o
-                    if board[q] != 35 and not vf[q]:
-                        if vb[q]:
-                            return df + db
-                        vf[q] = 1
+                    v = board[q]
+                    if v == 46 or v == 69:
+                        board[q] = 1
                         append(q)
+                    elif v == 2:
+                        return df + db
             ff = nxt
         else:
             db += 1
@@ -72,11 +71,12 @@ def _solve_sparse(h, w, cells, s, e):
             for p in fb:
                 for o in offs:
                     q = p + o
-                    if board[q] != 35 and not vb[q]:
-                        if vf[q]:
-                            return df + db
-                        vb[q] = 1
+                    v = board[q]
+                    if v == 46 or v == 83:
+                        board[q] = 2
                         append(q)
+                    elif v == 1:
+                        return df + db
             fb = nxt
     return -1
 
@@ -97,8 +97,12 @@ def _solve_board(h, w, cells):
 
     n = h * w
     obstacles = cells.count(35)
-    if obstacles == 0 and dr >= 4 and dc >= 4:
+    if obstacles == 0 and h >= 8 and w >= 8 and not (dr == 1 and dc == 1):
         a, b = (dr, dc) if dr < dc else (dc, dr)
+        if a == 0 and b == 1:
+            return 3
+        if a == 2 and b == 2:
+            return 4
         m = (b + 1) // 2
         m2 = (a + b + 2) // 3
         if m2 > m:
@@ -195,19 +199,24 @@ def _solve_board(h, w, cells):
 
 
 def solve(data):
-    tokens = data.split()
-    if not tokens:
+    if not data:
         return b""
-    t = int(tokens[0])
-    i = 1
+    nl = data.find(10)
+    t = int(data[:nl])
+    pos = nl + 1
     out = []
     append = out.append
     for _ in range(t):
-        h = int(tokens[i])
-        w = int(tokens[i + 1])
-        i += 2
-        cells = b"".join(tokens[i:i + h])
-        i += h
+        while data[pos] == 10:
+            pos += 1
+        nl = data.find(10, pos)
+        line = data[pos:nl].split()
+        h = int(line[0])
+        w = int(line[1])
+        pos = nl + 1
+        end = pos + h * (w + 1)
+        cells = data[pos:end].replace(b"\n", b"")
+        pos = end
         append(str(_solve_board(h, w, cells)))
     return ("\n".join(out) + "\n").encode()
 
